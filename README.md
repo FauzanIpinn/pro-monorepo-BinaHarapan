@@ -4,8 +4,11 @@ Monorepo aplikasi web full-stack untuk manajemen pembayaran SPP **Yayasan Bina H
 
 ```text
 pro-monorepo-BinaHarapan/
-├── backend/    # Laravel 13 + Sanctum 4.5 + PostgreSQL 18 REST API
-├── frontend/   # Next.js 16.5 + React 19 + Tailwind CSS v4 (BFF + UI)
+├── backend/          # Laravel 13 + Sanctum 4.5 + PostgreSQL 18 REST API
+├── frontend/         # Next.js 16.5 + React 19 + Tailwind CSS v4 (BFF + UI)
+├── scripts/
+│   └── dev-all.mjs   # Runner untuk menjalankan backend & frontend bersamaan
+├── package.json      # Skrip monorepo (`npm run dev:all`, `test:backend`, dll.)
 └── README.md
 ```
 
@@ -69,12 +72,19 @@ LARAVEL_API_URL=http://127.0.0.1:8000
 NEXT_PUBLIC_APP_NAME="Yayasan Bina Harapan — Portal SPP"
 NEXT_PUBLIC_ENABLE_DEMO_LOGIN=true
 ```
-Jalankan server pengembangan (atau build produksi):
+Jalankan server pengembangan secara terpisah, **atau jalankan backend & frontend sekaligus dalam 1 terminal dari root monorepo**:
 ```powershell
-npm run dev
-# atau untuk produksi:
-# npm run build && npm run start
+# Dari root folder pro-monorepo-BinaHarapan/
+npm run dev:all
 ```
+Perintah `npm run dev:all` otomatis mengecek kesiapan `.env`/dependencies & koneksi PostgreSQL, menyalakan Laravel (`http://127.0.0.1:8000`) dan Next.js (`http://localhost:3000`) bersamaan dengan label log `[API]` & `[WEB]`, serta menghentikan keduanya secara bersih saat menekan `Ctrl+C`.
+
+Perintah monorepo lain yang tersedia di root:
+- `npm run dev:backend` — hanya menjalankan backend Laravel
+- `npm run dev:frontend` — hanya menjalankan frontend Next.js
+- `npm run test:backend` — menjalankan *automated test suite* PHPUnit
+- `npm run lint:frontend` & `npm run build:frontend` — lint & build produksi Next.js
+
 Akses aplikasi di `http://localhost:3000`.
 
 ### Akun Demo Hasil Seeder
