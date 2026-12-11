@@ -216,14 +216,15 @@ async function main() {
   }
 
   if (runFrontend) {
+    const nextBin = path.join(FRONTEND_DIR, "node_modules", "next", "dist", "bin", "next");
     console.log(`  ${ANSI.cyan}WEB${ANSI.reset} : http://localhost:3000`);
     launch(
       "WEB",
       ANSI.cyan,
-      process.platform === "win32" ? "npm.cmd" : "npm",
-      ["run", "dev"],
+      process.execPath,
+      [nextBin, "dev"],
       FRONTEND_DIR,
-      process.platform === "win32",
+      false,
     );
   }
 
