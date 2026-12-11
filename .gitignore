@@ -1,0 +1,28 @@
+# Environment files & secrets
+.env
+.env.*
+!**/.env.example
+
+# Dependencies
+node_modules/
+vendor/
+
+# Build & runtime caches
+.next/
+out/
+build/
+*.tsbuildinfo
+
+# Laravel runtime & private uploads
+backend/storage/app/private/payment-proofs/
+backend/storage/logs/*.log
+backend/database/database.sqlite
+backend/public/hot
+backend/public/storage
+
+# OS & Editor artifacts
+.DS_Store
+Thumbs.db
+*.swp
+.idea/
+.vscode/
