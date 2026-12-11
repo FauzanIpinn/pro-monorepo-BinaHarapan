@@ -1,0 +1,14 @@
+{
+  "name": "pro-monorepo-binaharapan",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Monorepo Portal Pembayaran SPP Yayasan Bina Harapan (Laravel 13 + Next.js 16)",
+  "scripts": {
+    "dev:all": "node scripts/dev-all.mjs",
+    "dev:backend": "node scripts/dev-all.mjs --only=backend",
+    "dev:frontend": "node scripts/dev-all.mjs --only=frontend",
+    "test:backend": "php backend/artisan test",
+    "lint:frontend": "npm --prefix frontend run lint",
+    "build:frontend": "npm --prefix frontend run build"
+  }
+}
