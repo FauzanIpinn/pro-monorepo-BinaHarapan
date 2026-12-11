@@ -1,22 +1,17 @@
 import { NextResponse } from "next/server";
-import {
-  clearAuthCookies,
-  getLaravelApiUrl,
-  readAuthCookies,
-} from "@/lib/auth-cookie";
+import { clearAuthCookies, readAuthCookies } from "@/lib/auth-cookie";
+import { laravelHttp } from "@/lib/laravel-http";
 
 export async function POST(): Promise<NextResponse> {
   const { token } = await readAuthCookies();
 
   if (token) {
     try {
-      await fetch(`${getLaravelApiUrl()}/api/auth/logout`, {
+      await laravelHttp("/api/auth/logout", {
         method: "POST",
         headers: {
-          Accept: "application/json",
           Authorization: `Bearer ${token}`,
         },
-        cache: "no-store",
       });
     } catch {
       // Best-effort upstream revoke; local session cookies are still cleared below

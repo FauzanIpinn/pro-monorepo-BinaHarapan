@@ -1,10 +1,10 @@
 import { NextResponse } from "next/server";
 import {
   clearAuthCookies,
-  getLaravelApiUrl,
   readAuthCookies,
   setAuthCookies,
 } from "@/lib/auth-cookie";
+import { laravelHttp } from "@/lib/laravel-http";
 import type { AuthUser } from "@/lib/types";
 
 export async function GET(): Promise<NextResponse> {
@@ -14,15 +14,13 @@ export async function GET(): Promise<NextResponse> {
     return NextResponse.json({ message: "Unauthenticated." }, { status: 401 });
   }
 
-  let upstream: Response;
+  let upstream;
   try {
-    upstream = await fetch(`${getLaravelApiUrl()}/api/auth/me`, {
+    upstream = await laravelHttp("/api/auth/me", {
       method: "GET",
       headers: {
-        Accept: "application/json",
         Authorization: `Bearer ${token}`,
       },
-      cache: "no-store",
     });
   } catch {
     return NextResponse.json(
@@ -34,10 +32,7 @@ export async function GET(): Promise<NextResponse> {
     );
   }
 
-  const data = (await upstream.json().catch(() => ({}))) as {
-    user?: AuthUser;
-    message?: string;
-  };
+  const data = upstream.json<{ user?: AuthUser; message?: string }>();
 
   if (upstream.status === 401) {
     const response = NextResponse.json(
@@ -48,7 +43,7 @@ export async function GET(): Promise<NextResponse> {
     return response;
   }
 
-  if (!upstream.ok || !data.user) {
+  if (upstream.status < 200 || upstream.status >= 300 || !data.user) {
     return NextResponse.json(data, { status: upstream.status });
   }
 

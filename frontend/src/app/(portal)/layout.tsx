@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { AlertCircle } from "lucide-react";
 import { PortalShell } from "@/components/layout/PortalShell";
 import { getLaravelApiUrl, readAuthCookies } from "@/lib/auth-cookie";
+import { laravelHttp } from "@/lib/laravel-http";
 import type { AuthUser } from "@/lib/types";
 
 async function fetchSessionUser(token: string): Promise<{
@@ -9,24 +10,22 @@ async function fetchSessionUser(token: string): Promise<{
   unreachable: boolean;
 }> {
   try {
-    const response = await fetch(`${getLaravelApiUrl()}/api/auth/me`, {
+    const response = await laravelHttp("/api/auth/me", {
       method: "GET",
       headers: {
-        Accept: "application/json",
         Authorization: `Bearer ${token}`,
       },
-      cache: "no-store",
     });
 
     if (response.status === 401) {
       return { user: null, unreachable: false };
     }
 
-    if (!response.ok) {
+    if (response.status < 200 || response.status >= 300) {
       return { user: null, unreachable: true };
     }
 
-    const payload = (await response.json()) as { user?: AuthUser };
+    const payload = response.json<{ user?: AuthUser }>();
     return { user: payload.user ?? null, unreachable: false };
   } catch {
     return { user: null, unreachable: true };

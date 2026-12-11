@@ -1,9 +1,6 @@
 import { type NextRequest, NextResponse } from "next/server";
-import {
-  clearAuthCookies,
-  getLaravelApiUrl,
-  readAuthCookies,
-} from "@/lib/auth-cookie";
+import { clearAuthCookies, readAuthCookies } from "@/lib/auth-cookie";
+import { laravelHttp } from "@/lib/laravel-http";
 
 const ALLOWED_ROOT_SEGMENTS = new Set([
   "parent",
@@ -45,38 +42,36 @@ async function handleProxy(
     );
   }
 
-  const targetUrl = `${getLaravelApiUrl()}/api/${path.join("/")}${request.nextUrl.search}`;
-
-  const upstreamHeaders = new Headers();
-  upstreamHeaders.set("Authorization", `Bearer ${token}`);
-  upstreamHeaders.set("Accept", "application/json");
-
+  const targetPath = `/api/${path.join("/")}${request.nextUrl.search}`;
   const method = request.method.toUpperCase();
-  const fetchInit: RequestInit = {
-    method,
-    headers: upstreamHeaders,
-    cache: "no-store",
+
+  const upstreamHeaders: Record<string, string> = {
+    Authorization: `Bearer ${token}`,
   };
+
+  let body: string | ArrayBuffer | FormData | null = null;
 
   if (method !== "GET" && method !== "HEAD") {
     const incomingContentType = request.headers.get("content-type") || "";
 
     if (incomingContentType.includes("multipart/form-data")) {
-      // Rebuild FormData so fetch computes a fresh multipart boundary cleanly
-      const formData = await request.formData();
-      fetchInit.body = formData;
+      body = await request.formData();
     } else if (incomingContentType.includes("application/json")) {
-      upstreamHeaders.set("Content-Type", "application/json");
-      fetchInit.body = await request.text();
+      upstreamHeaders["Content-Type"] = "application/json";
+      body = await request.text();
     } else if (incomingContentType) {
-      upstreamHeaders.set("Content-Type", incomingContentType);
-      fetchInit.body = await request.arrayBuffer();
+      upstreamHeaders["Content-Type"] = incomingContentType;
+      body = await request.arrayBuffer();
     }
   }
 
-  let upstream: Response;
+  let upstream;
   try {
-    upstream = await fetch(targetUrl, fetchInit);
+    upstream = await laravelHttp(targetPath, {
+      method,
+      headers: upstreamHeaders,
+      body,
+    });
   } catch {
     return NextResponse.json(
       {
@@ -87,11 +82,10 @@ async function handleProxy(
     );
   }
 
-  const upstreamContentType = upstream.headers.get("content-type") || "";
+  const upstreamContentType = upstream.contentType;
 
   // Binary proof streaming (image/PDF) from /api/payments/{id}/proof
   if (!upstreamContentType.includes("application/json")) {
-    const buffer = await upstream.arrayBuffer();
     const responseHeaders = new Headers();
 
     const baseMime = upstreamContentType.split(";")[0]?.trim().toLowerCase() || "";
@@ -103,20 +97,20 @@ async function handleProxy(
     responseHeaders.set("Content-Security-Policy", "default-src 'none'; sandbox");
     responseHeaders.set("Cache-Control", "private, no-store");
 
-    const disposition = upstream.headers.get("content-disposition");
+    const disposition = upstream.header("content-disposition");
     if (!isSafeInlineMime) {
       responseHeaders.set("Content-Disposition", 'attachment; filename="bukti-pembayaran"');
     } else if (disposition) {
       responseHeaders.set("Content-Disposition", disposition);
     }
 
-    return new Response(buffer, {
+    return new Response(new Uint8Array(upstream.buffer), {
       status: upstream.status,
       headers: responseHeaders,
     });
   }
 
-  const payload = await upstream.json().catch(() => ({}));
+  const payload = upstream.json();
   const response = NextResponse.json(payload, { status: upstream.status });
 
   if (upstream.status === 401) {
